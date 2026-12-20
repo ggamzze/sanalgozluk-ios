@@ -1,0 +1,318 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1479450F82399E412453DB0F /* SanalGozlukApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50D55908BBDB2CB775DB19B /* SanalGozlukApp.swift */; };
+		BC4EA9D02F36BD1955C8849A /* EyeglassModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BD2BFC21657B5811E4A3B25 /* EyeglassModel.swift */; };
+		CB32C9C90E7359DC8C55792E /* TrackingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A57C009B8C1E2CDD1BB927C /* TrackingModels.swift */; };
+		B57E6374C777971F2B3936E4 /* CameraAndTrackingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 668B17FCEFFF6D41E4C6FF88 /* CameraAndTrackingEngine.swift */; };
+		C46FF272541EE0FA76C37AAE /* GlassesNodeBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000BCCB79B3FF02AD60D40B2 /* GlassesNodeBuilder.swift */; };
+		6F1393170FA9417363180DFF /* DataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8EBB09F61DC4D981BBF29A /* DataStore.swift */; };
+		DC723AC10107D7F7AAFEFE3A /* CameraPreviewViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53823FD0B044B8598A64B2B2 /* CameraPreviewViews.swift */; };
+		D3AEE372DCB6961EFCD14EF2 /* TryOnView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8262BFF63957B16ECAD5BC11 /* TryOnView.swift */; };
+		612C40EF8FE4A1C6C8DE9461 /* BenchmarkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1743F9490D8B3629A1C351E /* BenchmarkView.swift */; };
+		3A3E412016D2BE0A5BCA55FF /* UsabilityTestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69DCB38CE11BB003ADE4470A /* UsabilityTestView.swift */; };
+		E862DAFEC39942E37B8C48A3 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03BF30AA0101B29E696B006 /* AboutView.swift */; };
+		B8AC1D188E57AAA305899A40 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9BB64FD19ED26E8CD21BD076 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		E50D55908BBDB2CB775DB19B /* SanalGozlukApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SanalGozlukApp.swift; sourceTree = "<group>"; };
+		6BD2BFC21657B5811E4A3B25 /* EyeglassModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EyeglassModel.swift; sourceTree = "<group>"; };
+		1A57C009B8C1E2CDD1BB927C /* TrackingModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingModels.swift; sourceTree = "<group>"; };
+		668B17FCEFFF6D41E4C6FF88 /* CameraAndTrackingEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraAndTrackingEngine.swift; sourceTree = "<group>"; };
+		000BCCB79B3FF02AD60D40B2 /* GlassesNodeBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassesNodeBuilder.swift; sourceTree = "<group>"; };
+		FA8EBB09F61DC4D981BBF29A /* DataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataStore.swift; sourceTree = "<group>"; };
+		53823FD0B044B8598A64B2B2 /* CameraPreviewViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPreviewViews.swift; sourceTree = "<group>"; };
+		8262BFF63957B16ECAD5BC11 /* TryOnView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TryOnView.swift; sourceTree = "<group>"; };
+		D1743F9490D8B3629A1C351E /* BenchmarkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkView.swift; sourceTree = "<group>"; };
+		69DCB38CE11BB003ADE4470A /* UsabilityTestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsabilityTestView.swift; sourceTree = "<group>"; };
+		E03BF30AA0101B29E696B006 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		9BB64FD19ED26E8CD21BD076 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		D8CA71352C0B8E832AD0D04F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		024FBFF0CFAF1ED1172F7625 /* SanalGozluk.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SanalGozluk.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CF5BDB0BEAFE176F9629192A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B12E2C6A612204367B8B4BCC = {
+			isa = PBXGroup;
+			children = (
+				A7290CFC017D8074A53D82DD /* SanalGozluk */,
+				FE09FC8ADF379301B19F0D84 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FE09FC8ADF379301B19F0D84 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				024FBFF0CFAF1ED1172F7625 /* SanalGozluk.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A7290CFC017D8074A53D82DD /* SanalGozluk */ = {
+			isa = PBXGroup;
+			children = (
+				6848D4F71A85F094641ACD18 /* App */,
+				01DF8015EE6D9F0C332DD0E1 /* Models */,
+				5B946EAFAAE425F193DB993E /* Services */,
+				78CD77871CED20D9BA05B8C8 /* Views */,
+				402205402FBC96DCF78AA329 /* Resources */,
+				D8CA71352C0B8E832AD0D04F /* Info.plist */,
+			);
+			path = SanalGozluk;
+			sourceTree = "<group>";
+		};
+		6848D4F71A85F094641ACD18 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				E50D55908BBDB2CB775DB19B /* SanalGozlukApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		01DF8015EE6D9F0C332DD0E1 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				6BD2BFC21657B5811E4A3B25 /* EyeglassModel.swift */,
+				1A57C009B8C1E2CDD1BB927C /* TrackingModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		5B946EAFAAE425F193DB993E /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				668B17FCEFFF6D41E4C6FF88 /* CameraAndTrackingEngine.swift */,
+				000BCCB79B3FF02AD60D40B2 /* GlassesNodeBuilder.swift */,
+				FA8EBB09F61DC4D981BBF29A /* DataStore.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		78CD77871CED20D9BA05B8C8 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				53823FD0B044B8598A64B2B2 /* CameraPreviewViews.swift */,
+				8262BFF63957B16ECAD5BC11 /* TryOnView.swift */,
+				D1743F9490D8B3629A1C351E /* BenchmarkView.swift */,
+				69DCB38CE11BB003ADE4470A /* UsabilityTestView.swift */,
+				E03BF30AA0101B29E696B006 /* AboutView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		402205402FBC96DCF78AA329 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				9BB64FD19ED26E8CD21BD076 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		57D27E39459A6C533BC9D61A /* SanalGozluk */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CA4F39FAAB29E3FDC0219096 /* Build configuration list for PBXNativeTarget "SanalGozluk" */;
+			buildPhases = (
+				1CDF2F71A52B082132B04DFF /* Sources */,
+				CF5BDB0BEAFE176F9629192A /* Frameworks */,
+				C02F1309AF4906C92F1EAD44 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SanalGozluk;
+			productName = SanalGozluk;
+			productReference = 024FBFF0CFAF1ED1172F7625 /* SanalGozluk.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B25CF16007ABAFF9D21D5A6C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+				TargetAttributes = {
+					57D27E39459A6C533BC9D61A = {
+						CreatedOnToolsVersion = 15.4;
+					};
+				};
+			};
+			buildConfigurationList = B0D3B7D22269663DD77FCD84 /* Build configuration list for PBXProject "SanalGozluk" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = tr;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				tr,
+				Base,
+			);
+			mainGroup = B12E2C6A612204367B8B4BCC;
+			productRefGroup = FE09FC8ADF379301B19F0D84 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				57D27E39459A6C533BC9D61A /* SanalGozluk */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C02F1309AF4906C92F1EAD44 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B8AC1D188E57AAA305899A40 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1CDF2F71A52B082132B04DFF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1479450F82399E412453DB0F /* SanalGozlukApp.swift in Sources */,
+				BC4EA9D02F36BD1955C8849A /* EyeglassModel.swift in Sources */,
+				CB32C9C90E7359DC8C55792E /* TrackingModels.swift in Sources */,
+				B57E6374C777971F2B3936E4 /* CameraAndTrackingEngine.swift in Sources */,
+				C46FF272541EE0FA76C37AAE /* GlassesNodeBuilder.swift in Sources */,
+				6F1393170FA9417363180DFF /* DataStore.swift in Sources */,
+				DC723AC10107D7F7AAFEFE3A /* CameraPreviewViews.swift in Sources */,
+				D3AEE372DCB6961EFCD14EF2 /* TryOnView.swift in Sources */,
+				612C40EF8FE4A1C6C8DE9461 /* BenchmarkView.swift in Sources */,
+				3A3E412016D2BE0A5BCA55FF /* UsabilityTestView.swift in Sources */,
+				E862DAFEC39942E37B8C48A3 /* AboutView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		62C0502E9DD2F4A0E153A290 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A1076DB52F6D567F23A74575 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		33F0C6CCEF74F8BF16BB4617 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = SanalGozluk/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = tr.edu.bilecik.sanalgozluk;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A7FBA4F38FC1C6EE9D9D943B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = SanalGozluk/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = tr.edu.bilecik.sanalgozluk;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B0D3B7D22269663DD77FCD84 /* Build configuration list for PBXProject "SanalGozluk" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				62C0502E9DD2F4A0E153A290 /* Debug */,
+				A1076DB52F6D567F23A74575 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CA4F39FAAB29E3FDC0219096 /* Build configuration list for PBXNativeTarget "SanalGozluk" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				33F0C6CCEF74F8BF16BB4617 /* Debug */,
+				A7FBA4F38FC1C6EE9D9D943B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B25CF16007ABAFF9D21D5A6C /* Project object */;
+}
