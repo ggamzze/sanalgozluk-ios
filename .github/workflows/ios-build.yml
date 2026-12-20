@@ -1,0 +1,52 @@
+name: iOS Build (Unsigned IPA)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Depoyu al (Checkout)
+        uses: actions/checkout@v4
+
+      - name: Xcode surumunu kontrol et
+        run: |
+          xcodebuild -version
+          ls -la
+
+      - name: iOS uygulamasini derle (imzasiz)
+        run: |
+          xcodebuild build \
+            -project SanalGozluk.xcodeproj \
+            -scheme SanalGozluk \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ONLY_ACTIVE_ARCH=NO
+
+      - name: Unsigned IPA paketle
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/SanalGozluk.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "HATA: $APP_PATH bulunamadi!"
+            find build -maxdepth 5
+            exit 1
+          fi
+          rm -rf ipa_out Payload SanalGozluk_unsigned.ipa
+          mkdir -p Payload ipa_out
+          cp -r "$APP_PATH" Payload/
+          zip -r ipa_out/SanalGozluk_unsigned.ipa Payload
+          ls -lh ipa_out/SanalGozluk_unsigned.ipa
+
+      - name: IPA dosyasini indirilebilir Artifact olarak yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: SanalGozluk-iOS-IPA
+          path: ipa_out/SanalGozluk_unsigned.ipa
+          retention-days: 30
