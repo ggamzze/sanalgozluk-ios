@@ -670,13 +670,23 @@
             const lum = estimateLuminance(videoEl);
             if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
               const lm = results.multiFaceLandmarks[0];
-              // Aynalanmış (mirror) ekran için x = 1 - x
+              // Aynalanmış (mirror) ekran için x = 1 - x; sol/sağ her zaman x'e göre sıralanır (ters dönmeyi önler)
               const pt = (i) => ({ x: 1 - lm[i].x, y: lm[i].y });
-              const lEye = pt(33);
-              const rEye = pt(263);
+              const rawE1 = pt(33);
+              const rawE2 = pt(263);
+              const lEye = rawE1.x <= rawE2.x ? rawE1 : rawE2;
+              const rEye = rawE1.x <= rawE2.x ? rawE2 : rawE1;
+
+              const rawT1 = pt(234);
+              const rawT2 = pt(454);
+              const lTemp = rawT1.x <= rawT2.x ? rawT1 : rawT2;
+              const rTemp = rawT1.x <= rawT2.x ? rawT2 : rawT1;
+
+              // Göz merkezi için iç + dış köşe ortalaması (daha doğru ölçek ve hizalama)
+              const lInner = pt(133), rInner = pt(362);
+              const c1 = { x: (rawE1.x + lInner.x) * 0.5, y: (rawE1.y + lInner.y) * 0.5 };
+              const c2 = { x: (rawE2.x + rInner.x) * 0.5, y: (rawE2.y + rInner.y) * 0.5 };
               const nose = pt(168);
-              const lTemp = pt(234);
-              const rTemp = pt(454);
 
               const dx = rEye.x - lEye.x;
               const dy = rEye.y - lEye.y;
@@ -795,8 +805,10 @@
           }
         }
 
-        const lEye = lw > 0 ? { x: (lx / lw) / w, y: (ly / lw) / h } : { x: (cx - boxW * 0.19) / w, y: (cy - boxH * 0.10) / h };
-        const rEye = rw > 0 ? { x: (rx / rw) / w, y: (ry / rw) / h } : { x: (cx + boxW * 0.19) / w, y: (cy - boxH * 0.10) / h };
+        const e1 = lw > 0 ? { x: (lx / lw) / w, y: (ly / lw) / h } : { x: (cx - boxW * 0.19) / w, y: (cy - boxH * 0.10) / h };
+        const e2 = rw > 0 ? { x: (rx / rw) / w, y: (ry / rw) / h } : { x: (cx + boxW * 0.19) / w, y: (cy - boxH * 0.10) / h };
+        const lEye = e1.x <= e2.x ? e1 : e2;
+        const rEye = e1.x <= e2.x ? e2 : e1;
         const dx = rEye.x - lEye.x;
         const dy = rEye.y - lEye.y;
         const rollDeg = Math.atan2(dy, dx) * 180 / Math.PI;
@@ -918,104 +930,139 @@
         rafId = requestAnimationFrame(loop);
       }
 
-      function drawLensShape(c, style, w, h, isRight) {
+      function drawLensShape(c, style, w, h) {
+        // Sağ lens şablonu (+x = dış şakak tarafı, -x = iç burun tarafı, +y = aşağı, -y = yukarı)
+        // Sol lens için çizim öncesinde c.scale(-1, 1) uygulanır -> %100 simetrik, asla bükülmez!
         const hw = w / 2, hh = h / 2;
         c.beginPath();
         if (style === 'round') {
           c.ellipse(0, 0, hw, hh, 0, 0, Math.PI * 2);
         } else if (style === 'rectangular' || style === 'square') {
-          const r = style === 'rectangular' ? h * 0.24 : h * 0.18;
+          const r = style === 'rectangular' ? h * 0.22 : h * 0.16;
           c.roundRect(-hw, -hh, w, h, r);
         } else if (style === 'wayfarer') {
-          c.moveTo(-hw, -hh * 0.85);
-          c.lineTo(hw, -hh * 0.85);
-          c.quadraticCurveTo(hw * 1.05, 0, hw * 0.78, hh * 0.85);
-          c.quadraticCurveTo(0, hh * 1.08, -hw * 0.78, hh * 0.85);
-          c.quadraticCurveTo(-hw * 1.05, 0, -hw, -hh * 0.85);
+          c.moveTo(-hw * 0.96, -hh * 0.88);
+          c.lineTo(hw * 1.02, -hh * 0.92);
+          c.quadraticCurveTo(hw * 1.08, -hh * 0.20, hw * 0.82, hh * 0.72);
+          c.quadraticCurveTo(hw * 0.45, hh * 1.04, -hw * 0.05, hh * 0.98);
+          c.quadraticCurveTo(-hw * 0.72, hh * 0.92, -hw * 0.90, hh * 0.20);
+          c.quadraticCurveTo(-hw * 1.02, -hh * 0.40, -hw * 0.96, -hh * 0.88);
           c.closePath();
         } else if (style === 'aviator') {
-          const dir = isRight ? 1 : -1;
-          c.moveTo(-hw, -hh * 0.75);
-          c.quadraticCurveTo(0, -hh * 1.05, hw, -hh * 0.75);
-          c.bezierCurveTo(hw * 1.08 * dir + (isRight ? 0 : hw * 2.08), hh * 0.2, hw * 0.65 * dir, hh * 1.05, 0, hh);
-          c.bezierCurveTo(-hw * 0.65 * dir, hh * 1.05, -hw * 1.08 * dir - (isRight ? 0 : hw * 2.08), hh * 0.2, -hw, -hh * 0.75);
+          // Klasik damla (teardrop) aviator — üst düz, alt dışa doğru hafif sarkık
+          c.moveTo(-hw * 0.92, -hh * 0.68);
+          c.quadraticCurveTo(0, -hh * 1.02, hw * 0.92, -hh * 0.76);
+          c.bezierCurveTo(hw * 1.12, -hh * 0.40, hw * 1.06, hh * 0.56, hw * 0.34, hh * 0.96);
+          c.bezierCurveTo(-hw * 0.28, hh * 1.08, -hw * 0.92, hh * 0.44, -hw * 0.98, -hh * 0.22);
+          c.quadraticCurveTo(-hw * 1.00, -hh * 0.54, -hw * 0.92, -hh * 0.68);
           c.closePath();
         } else if (style === 'catEye') {
-          const ly = isRight ? -hh * 0.62 : -hh * 1.08;
-          const ry = isRight ? -hh * 1.08 : -hh * 0.62;
-          c.moveTo(-hw, ly);
-          c.quadraticCurveTo(0, -hh * 0.72, hw, ry);
-          c.quadraticCurveTo(hw * 1.06, 0, hw * 0.68, hh * 0.86);
-          c.quadraticCurveTo(0, hh * 1.05, -hw * 0.68, hh * 0.86);
-          c.quadraticCurveTo(-hw * 1.06, 0, -hw, ly);
+          // Şakak tarafı (+x) yukarı kalkık zarif cat-eye
+          c.moveTo(-hw * 0.92, -hh * 0.58);
+          c.quadraticCurveTo(0, -hh * 0.78, hw * 1.06, -hh * 1.08);
+          c.quadraticCurveTo(hw * 1.04, -hh * 0.08, hw * 0.72, hh * 0.72);
+          c.quadraticCurveTo(hw * 0.15, hh * 1.05, -hw * 0.58, hh * 0.86);
+          c.quadraticCurveTo(-hw * 0.98, hh * 0.48, -hw * 0.92, -hh * 0.58);
           c.closePath();
         }
       }
 
       function drawGlasses(c, pose, cw, ch) {
         const spec = FRAMES.find(f => f.id === state.selectedFrameId) || FRAMES[0];
-        const lPt = { x: pose.leftEye.x * cw, y: pose.leftEye.y * ch };
-        const rPt = { x: pose.rightEye.x * cw, y: pose.rightEye.y * ch };
-        const eyeDist = Math.hypot(rPt.x - lPt.x, rPt.y - lPt.y);
+        const rawA = { x: pose.leftEye.x * cw, y: pose.leftEye.y * ch };
+        const rawB = { x: pose.rightEye.x * cw, y: pose.rightEye.y * ch };
+        const lPt = rawA.x <= rawB.x ? rawA : rawB;
+        const rPt = rawA.x <= rawB.x ? rawB : rawA;
+
+        const eyeOuterDist = Math.hypot(rPt.x - lPt.x, rPt.y - lPt.y);
+        if (eyeOuterDist < 12) return;
+
+        // Şakak mesafesi varsa gerçek yüz genişliğini baz al (aşırı büyük olmasını önler)
+        let totalW = eyeOuterDist * 1.48;
+        if (pose.leftTemple && pose.rightTemple) {
+          const tA = { x: pose.leftTemple.x * cw, y: pose.leftTemple.y * ch };
+          const tB = { x: pose.rightTemple.x * cw, y: pose.rightTemple.y * ch };
+          const templeDist = Math.hypot(tB.x - tA.x, tB.y - tA.y);
+          if (templeDist > eyeOuterDist * 1.15 && templeDist < eyeOuterDist * 2.2) {
+            totalW = (templeDist * 0.92 + eyeOuterDist * 1.48) * 0.5;
+          }
+        }
+
         const cx = (lPt.x + rPt.x) * 0.5;
         const cy = (lPt.y + rPt.y) * 0.5;
         const rollRad = Math.atan2(rPt.y - lPt.y, rPt.x - lPt.x);
-        const yawScaleX = Math.max(0.55, Math.cos(pose.yawDeg * Math.PI / 180));
+        const yawScaleX = Math.max(0.65, Math.cos(pose.yawDeg * Math.PI / 180));
 
-        const totalW = eyeDist * 2.28;
-        const lensW = totalW * 0.42;
-        const bridgeW = totalW * 0.14;
+        const bridgeW = totalW * 0.13;
+        const lensW = (totalW - bridgeW) * 0.48;
         const lensH = {
-          rectangular: lensW * 0.62,
-          round: lensW * 0.94,
-          square: lensW * 0.80,
-          aviator: lensW * 0.86,
-          wayfarer: lensW * 0.72,
-          catEye: lensW * 0.70
-        }[spec.style] || lensW * 0.68;
-        const strokeW = Math.max(2.5, totalW * spec.strokeFactor);
+          rectangular: lensW * 0.58,
+          round: lensW * 0.92,
+          square: lensW * 0.78,
+          aviator: lensW * 0.84,
+          wayfarer: lensW * 0.70,
+          catEye: lensW * 0.68
+        }[spec.style] || lensW * 0.66;
+        const strokeW = Math.max(2.0, totalW * spec.strokeFactor * 0.82);
 
         c.save();
-        c.translate(cx, cy + eyeDist * 0.04);
+        c.translate(cx, cy + eyeOuterDist * 0.03);
         c.rotate(rollRad);
         c.scale(yawScaleX, 1);
-        c.shadowColor = 'rgba(0,0,0,0.38)';
-        c.shadowBlur = 10;
-        c.shadowOffsetY = 4;
+        c.shadowColor = 'rgba(0,0,0,0.34)';
+        c.shadowBlur = 7;
+        c.shadowOffsetY = 3;
 
-        // Burun köprüsü
+        // Hafif şakak sapları (arka perspektif)
+        const hingeX = bridgeW * 0.5 + lensW * 0.98;
         c.strokeStyle = spec.frameColor;
-        c.lineWidth = strokeW * 0.9;
+        c.lineWidth = Math.max(1.8, strokeW * 0.75);
         c.lineCap = 'round';
+        [-1, 1].forEach(side => {
+          c.beginPath();
+          c.moveTo(side * hingeX, -lensH * 0.22);
+          c.lineTo(side * (hingeX + totalW * 0.06), -lensH * 0.14);
+          c.stroke();
+        });
+
+        // Burun köprüsü (bridge)
+        c.lineWidth = Math.max(1.8, strokeW * 0.85);
         c.beginPath();
-        c.moveTo(-bridgeW * 0.65, -lensH * 0.14);
-        c.lineTo(bridgeW * 0.65, -lensH * 0.14);
+        c.moveTo(-bridgeW * 0.60, -lensH * 0.18);
+        c.quadraticCurveTo(0, -lensH * 0.28, bridgeW * 0.60, -lensH * 0.18);
         c.stroke();
 
+        // Aviator üst çift köprü (double brow bar)
         if (spec.style === 'aviator') {
-          c.lineWidth = strokeW * 0.7;
+          c.lineWidth = Math.max(1.5, strokeW * 0.68);
           c.beginPath();
-          c.moveTo(-bridgeW * 0.95, -lensH * 0.42);
-          c.lineTo(bridgeW * 0.95, -lensH * 0.42);
+          c.moveTo(-bridgeW * 0.82, -lensH * 0.52);
+          c.lineTo(bridgeW * 0.82, -lensH * 0.52);
           c.stroke();
         }
 
-        // Sol ve Sağ cam + çerçeve
+        // Sol ve Sağ cam + çerçeve (sol taraf -1 ile aynalanarak %100 simetrik çizilir)
         const offsetX = (bridgeW + lensW) * 0.5;
         [-1, 1].forEach(side => {
           c.save();
           c.translate(side * offsetX, 0);
-          drawLensShape(c, spec.style, lensW, lensH, side === 1);
+          if (side === -1) c.scale(-1, 1);
+
+          drawLensShape(c, spec.style, lensW, lensH);
           c.fillStyle = spec.lensColor;
           c.fill();
-          // Yansıma
-          const grad = c.createLinearGradient(-lensW * 0.5, -lensH * 0.5, lensW * 0.3, lensH * 0.3);
+
+          // Cam yansıması (specular highlight)
+          const grad = c.createLinearGradient(-lensW * 0.45, -lensH * 0.45, lensW * 0.35, lensH * 0.35);
           grad.addColorStop(0, 'rgba(255,255,255,0.28)');
           grad.addColorStop(0.45, 'rgba(255,255,255,0.0)');
+          grad.addColorStop(1, 'rgba(255,255,255,0.08)');
           c.fillStyle = grad;
           c.fill();
+
           c.strokeStyle = spec.frameColor;
           c.lineWidth = strokeW;
+          c.lineJoin = 'round';
           c.stroke();
           c.restore();
         });
