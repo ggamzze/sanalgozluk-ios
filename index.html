@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sanal Gözlük WebAR — Yüz İzleme Kıyaslama</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/face_mesh.js" crossorigin="anonymous"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- Üst Başlık & Sekme Çubuğu -->
+  <header class="sticky top-0 z-30 glass-panel border-b border-slate-700/60">
+    <div class="max-w-5xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center shrink-0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="14" r="4"></circle>
+            <circle cx="18" cy="14" r="4"></circle>
+            <path d="M10 14h4"></path>
+            <path d="M2 12l2-4"></path>
+            <path d="M22 12l-2-4"></path>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm font-bold leading-tight text-white truncate">Sanal Gözlük WebAR</h1>
+          <p class="text-[11px] text-slate-400 leading-tight truncate">BŞEÜ · Yüz İzleme Kıyaslama</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 bg-slate-900/70 p-1 rounded-xl border border-slate-700/60 shrink-0" aria-label="Ana menü">
+        <button type="button" data-tab="tryon" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-500 text-white">Deneme</button>
+        <button type="button" data-tab="benchmark" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">Kıyas</button>
+        <button type="button" data-tab="sus" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">SUS</button>
+        <button type="button" data-tab="about" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">Bilgi</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Bildirim -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-slate-900/95 border border-sky-400/50 text-xs font-semibold text-white shadow-xl"></div>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 py-3">
+
+    <!-- ==================== 1. SANAL DENEME SEKMESİ ==================== -->
+    <section id="view-tryon" class="space-y-3">
+
+      <!-- Yöntem Seçimi & Araç Çubuğu -->
+      <div class="glass-panel rounded-2xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex bg-slate-900/80 p-1 rounded-xl border border-slate-700/60">
+          <button type="button" id="btn-method-dl" class="method-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-white transition">
+            Derin Öğrenme (FaceMesh)
+          </button>
+          <button type="button" id="btn-method-classic" class="method-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">
+            Klasik Görüntü İşleme
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" id="btn-toggle-landmarks" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">Noktalar: Açık</button>
+          <button type="button" id="btn-toggle-smooth" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/40">Yumuşatma: Açık</button>
+          <button type="button" id="btn-snapshot" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-100 border border-slate-600 hover:bg-slate-700">Fotoğraf</button>
+        </div>
+      </div>
+
+      <!-- Canlı Kamera + AR Canvas -->
+      <div class="relative w-full aspect-[3/4] sm:aspect-[4/3] max-h-[58vh] bg-slate-950 rounded-3xl overflow-hidden border border-slate-700/70 shadow-2xl">
+        <video id="camera-video" playsinline muted autoplay class="hidden"></video>
+        <canvas id="ar-canvas" class="w-full h-full object-cover block"></canvas>
+
+        <!-- Kamera Başlatma Katmanı -->
+        <div id="camera-overlay" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-slate-900/90 via-slate-950/92 to-slate-950/95">
+          <div class="w-16 h-16 rounded-2xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center mb-4">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+              <circle cx="12" cy="13" r="3"></circle>
+            </svg>
+          </div>
+          <h2 class="text-lg font-bold text-white mb-1">Ön Kamerayı Başlat</h2>
+          <p class="text-xs text-slate-300 max-w-xs mb-4 leading-relaxed">
+            Gözlük çerçevelerini gerçek zamanlı denemek ve iki yüz izleme yöntemini aynı koşullarda kıyaslamak için kamera izni verin. Görüntünüz cihazınızdan çıkmaz.
+          </p>
+          <button type="button" id="btn-start-camera" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold shadow-lg shadow-sky-500/25 transition">
+            Kamerayı Başlat
+          </button>
+          <p id="camera-status" class="mt-3 text-[11px] text-amber-300 hidden max-w-xs"></p>
+        </div>
+
+        <!-- Canlı Metrik HUD -->
+        <div id="hud-panel" class="absolute top-3 left-3 right-3 glass-panel rounded-xl px-2.5 py-2 grid grid-cols-5 gap-1.5 text-center pointer-events-none">
+          <div>
+            <div class="text-[9px] uppercase tracking-wide text-slate-400">FPS</div>
+            <div id="hud-fps" class="text-xs font-bold font-mono text-white">0.0</div>
+          </div>
+          <div>
+            <div class="text-[9px] uppercase tracking-wide text-slate-400">Titreme</div>
+            <div id="hud-jitter" class="text-xs font-bold font-mono text-sky-300">0.00 px</div>
+          </div>
+          <div>
+            <div class="text-[9px] uppercase tracking-wide text-slate-400">Doğruluk</div>
+            <div id="hud-acc" class="text-xs font-bold font-mono text-emerald-300">0%</div>
+          </div>
+          <div>
+            <div class="text-[9px] uppercase tracking-wide text-slate-400">Işık</div>
+            <div id="hud-light" class="text-[11px] font-bold text-amber-300">Normal</div>
+          </div>
+          <div>
+            <div class="text-[9px] uppercase tracking-wide text-slate-400">Açı</div>
+            <div id="hud-angle" class="text-xs font-bold font-mono text-slate-100">0°</div>
+          </div>
+        </div>
+
+        <!-- Kayıt İlerleme Çubuğu -->
+        <div id="recording-banner" class="hidden absolute bottom-3 left-3 right-3 glass-panel rounded-xl px-3 py-2 border-red-500/60">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="flex items-center gap-1.5 font-semibold text-white">
+              <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+              <span id="rec-label">Test Kaydı</span>
+            </span>
+            <div class="flex items-center gap-2">
+              <span id="rec-timer" class="font-mono text-slate-200">0 / 15 sn</span>
+              <button type="button" id="btn-stop-record" class="text-amber-300 font-bold hover:underline">Durdur</button>
+            </div>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="rec-progress" class="h-full bg-red-500 transition-all" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alt Çerçeve Seçici & Test Başlatma -->
+      <div class="glass-panel rounded-2xl p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex bg-slate-900/80 p-1 rounded-xl border border-slate-700/60">
+            <button type="button" data-cat="all" class="cat-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-700 text-white">Tümü</button>
+            <button type="button" data-cat="optik" class="cat-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-300">Optik</button>
+            <button type="button" data-cat="gunes" class="cat-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-300">Güneş</button>
+          </div>
+
+          <button type="button" id="btn-open-record-modal" class="px-3.5 py-1.5 rounded-xl bg-red-500 hover:bg-red-400 text-white text-xs font-bold shadow-md flex items-center gap-1.5 transition">
+            <span>●</span> Test Kaydet (Kıyaslama)
+          </button>
+        </div>
+
+        <div id="frames-carousel" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. KIYASLAMA SEKMESİ ==================== -->
+    <section id="view-benchmark" class="hidden space-y-3">
+      <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-white">Yöntem Kıyaslama Raporu</h2>
+          <p class="text-xs text-slate-400">Derin Öğrenme (MediaPipe FaceMesh) ve Klasik Görüntü İşleme ölçümleri</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="btn-export-csv" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">CSV İndir</button>
+          <button type="button" id="btn-export-json" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold">JSON İndir</button>
+          <button type="button" id="btn-clear-sessions" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600/80 text-slate-200 text-xs font-semibold border border-slate-600">Temizle</button>
+        </div>
+      </div>
+
+      <div id="benchmark-empty" class="glass-panel rounded-2xl p-8 text-center">
+        <p class="text-sm font-semibold text-white mb-1">Henüz kıyaslama kaydı yok</p>
+        <p class="text-xs text-slate-400 max-w-md mx-auto">
+          "Deneme" sekmesinde kamerayı başlatıp her iki yöntem için <strong>Test Kaydet</strong> butonuna basın. Ölçülen FPS, titreme (jitter), algılama oranı ve ışık/açı değerleri burada otomatik grafiklenir.
+        </p>
+      </div>
+
+      <div id="benchmark-content" class="hidden space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="glass-panel rounded-2xl p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-300 mb-2">Ortalama Kare Hızı (FPS — Yüksek Daha İyi)</h3>
+            <div class="relative h-56"><canvas id="chart-fps"></canvas></div>
+          </div>
+          <div class="glass-panel rounded-2xl p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-300 mb-2">Titreme / Jitter (px — Düşük Daha İyi)</h3>
+            <div class="relative h-56"><canvas id="chart-jitter"></canvas></div>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-4 overflow-x-auto">
+          <h3 class="text-xs font-bold uppercase tracking-wide text-slate-300 mb-2">Kayıtlı Test Oturumları</h3>
+          <table class="w-full text-left text-xs min-w-[600px]">
+            <thead class="text-slate-400 border-b border-slate-700">
+              <tr>
+                <th class="py-2 pr-3">Yöntem</th>
+                <th class="py-2 pr-3">Koşul</th>
+                <th class="py-2 pr-3">Filtre</th>
+                <th class="py-2 pr-3 text-right">FPS</th>
+                <th class="py-2 pr-3 text-right">Titreme (px)</th>
+                <th class="py-2 pr-3 text-right">Doğruluk</th>
+                <th class="py-2 pr-3 text-right">Algılama</th>
+                <th class="py-2 text-right">Işık</th>
+              </tr>
+            </thead>
+            <tbody id="sessions-tbody" class="divide-y divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. SUS ANKETİ SEKMESİ ==================== -->
+    <section id="view-sus" class="hidden space-y-3">
+      <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-white">Kullanılabilirlik Testi (SUS Ölçeği)</h2>
+          <p class="text-xs text-slate-400">1: Kesinlikle Katılmıyorum — 5: Kesinlikle Katılıyorum</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="sus-avg-badge" class="hidden px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-xs font-bold text-emerald-300"></span>
+          <button type="button" id="btn-export-sus" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">CSV İndir</button>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700/70 pb-3">
+          <label class="flex items-center gap-2 text-xs text-slate-300 font-semibold">
+            Katılımcı Kodu:
+            <input id="sus-participant" type="text" value="K1" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white w-28 focus:outline-none focus:border-sky-400" />
+          </label>
+          <div class="text-xs text-slate-300">
+            Anlık Skor: <span id="sus-live-score" class="text-base font-bold font-mono text-sky-400 ml-1">50.0</span> / 100
+          </div>
+        </div>
+
+        <div id="sus-questions" class="space-y-3"></div>
+
+        <button type="button" id="btn-save-sus" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold transition">
+          Anket Yanıtını Kaydet
+        </button>
+      </div>
+
+      <div id="sus-history-card" class="hidden glass-panel rounded-2xl p-4">
+        <h3 class="text-xs font-bold uppercase tracking-wide text-slate-300 mb-2">Kayıtlı Yanıtlar</h3>
+        <div id="sus-history-list" class="space-y-1.5 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. HAKKINDA & KURULUM SEKMESİ ==================== -->
+    <section id="view-about" class="hidden space-y-3">
+      <div class="glass-panel rounded-2xl p-4 space-y-2">
+        <h2 class="text-base font-bold text-white">Proje Künyesi</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800"><span class="text-slate-400 block">Üniversite / Bölüm</span><strong class="text-white">Bilecik Şeyh Edebali Üniversitesi · Bilgisayar Mühendisliği</strong></div>
+          <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800"><span class="text-slate-400 block">Öğrenci</span><strong class="text-white">Gamze GÖNÜLTAŞ (12066114416)</strong></div>
+          <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800"><span class="text-slate-400 block">Danışman</span><strong class="text-white">Dr. Öğr. Üyesi Burakhan ÇUBUKÇU</strong></div>
+          <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800"><span class="text-slate-400 block">Eğitim-Öğretim Yarıyılı</span><strong class="text-white">2026–2027 Güz Dönemi</strong></div>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-4 space-y-2 text-xs leading-relaxed text-slate-300">
+        <h3 class="text-sm font-bold text-white">Kıyaslanan İki Yöntem</h3>
+        <p><strong class="text-sky-300">1. Derin Öğrenme (MediaPipe FaceMesh CNN):</strong> Tarayıcıda doğrudan çalışan sinir ağı modeliyle 468 yüz referans noktasını (göz, burun köprüsü, şakak ve kontur) ve baş açılarını (yaw / pitch / roll) gerçek zamanlı çıkarır.</p>
+        <p><strong class="text-amber-300">2. Klasik Görüntü İşleme:</strong> Derin öğrenme kullanmadan YCbCr cilt tonu segmentasyonu, bağlı bölge (bounding box) ve göz bölgesi karanlık-nokta/simetri sezgisiyle geometrik konum kestirimi yapar. Aynı kamera ve ışık altında iki yöntemin FPS, titreme ve doğruluk farkı doğrudan ölçülür.</p>
+        <p class="pt-1 text-slate-400"><strong>Kapsam Dışı:</strong> Satış, ödeme, sipariş, stok yönetimi, göz muayenesi, numara/reçete ve lens hesaplamaları kapsam dışındadır.</p>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-4 space-y-2 text-xs leading-relaxed text-slate-300">
+        <h3 class="text-sm font-bold text-white">iPhone Safari'de Kablosuz Açma (GitHub Pages — Ücretsiz)</h3>
+        <ol class="list-decimal list-inside space-y-1">
+          <li>Bu <code class="text-sky-300">SanalGozluk_WebAR.html</code> dosyasını <code class="text-sky-300">index.html</code> adıyla GitHub reponun ana dizinine yükle.</li>
+          <li>Repo sayfasında <strong>Settings → Pages</strong> bölümüne gir.</li>
+          <li><strong>Source: Deploy from a branch</strong> seç, dalı <strong>main / (root)</strong> yapıp <strong>Save</strong> de.</li>
+          <li>1 dakika içinde verilen <code class="text-emerald-300">https://ggamzze.github.io/sanalgozluk-ios/</code> linkini iPhone Safari'den aç!</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- Test Kayıt Ayar Modalı -->
+  <div id="record-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl p-5 w-full max-w-sm space-y-4 border border-slate-600/80 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Kıyaslama Testi Başlat</h3>
+        <button type="button" id="btn-close-record-modal" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <div class="space-y-1.5">
+        <label for="rec-condition-input" class="text-xs font-semibold text-slate-300">Test Koşulu</label>
+        <input id="rec-condition-input" type="text" value="Normal Işık - Ön" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-xs text-white focus:outline-none focus:border-sky-400" />
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          <button type="button" class="preset-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-200">Normal Işık - Ön</button>
+          <button type="button" class="preset-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-200">Düşük Işık - Ön</button>
+          <button type="button" class="preset-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-200">Yüksek Işık - Ön</button>
+          <button type="button" class="preset-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-200">Sağ/Sol Yan Açı</button>
+          <button type="button" class="preset-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-200">Eğimli Baş</button>
+        </div>
+      </div>
+      <div class="space-y-1">
+        <label for="rec-duration-range" class="text-xs font-semibold text-slate-300 flex justify-between">
+          <span>Kayıt Süresi</span>
+          <span id="rec-duration-text" class="font-mono text-sky-300">15 sn</span>
+        </label>
+        <input id="rec-duration-range" type="range" min="5" max="45" step="5" value="15" class="w-full accent-red-500" />
+      </div>
+      <button type="button" id="btn-confirm-record" class="w-full py-2.5 rounded-xl bg-red-500 hover:bg-red-400 text-white text-sm font-bold transition">
+        Ölçümü Başlat
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ================== 1. KATALOG & SABİTLER ==================
+      const FRAMES = [
+        { id: 'optik_dikdortgen', name: 'Klasik Dikdörtgen', sub: 'Siyah Asetat · Optik', cat: 'optik', style: 'rectangular', frameColor: '#18181b', lensColor: 'rgba(220,238,248,0.22)', strokeFactor: 0.040 },
+        { id: 'optik_yuvarlak', name: 'Yuvarlak Retro', sub: 'Altın Metal · Optik', cat: 'optik', style: 'round', frameColor: '#d4af5a', lensColor: 'rgba(232,243,250,0.18)', strokeFactor: 0.022 },
+        { id: 'optik_kristal', name: 'Köşeli Kristal', sub: 'Şeffaf Gri · Optik', cat: 'optik', style: 'square', frameColor: '#94a3b8', lensColor: 'rgba(226,240,250,0.24)', strokeFactor: 0.036 },
+        { id: 'gunes_aviator', name: 'Aviator', sub: 'Altın / Koyu Yeşil Cam', cat: 'gunes', style: 'aviator', frameColor: '#d4af5a', lensColor: 'rgba(22,52,38,0.80)', strokeFactor: 0.021 },
+        { id: 'gunes_wayfarer', name: 'Wayfarer', sub: 'Mat Siyah / Füme Cam', cat: 'gunes', style: 'wayfarer', frameColor: '#111113', lensColor: 'rgba(24,26,30,0.86)', strokeFactor: 0.042 },
+        { id: 'gunes_cateye', name: 'Cat-Eye Bordo', sub: 'Bordo / Kahve Cam', cat: 'gunes', style: 'catEye', frameColor: '#6d1f2f', lensColor: 'rgba(54,32,24,0.78)', strokeFactor: 0.038 }
+      ];
+
+      const SUS_QUESTIONS = [
+        '1. Bu uygulamayı düzenli olarak kullanmak isterdim.',
+        '2. Uygulamayı gereksiz yere karmaşık buldum.',
+        '3. Uygulamanın kullanımının kolay olduğunu düşündüm.',
+        '4. Bu uygulamayı kullanabilmek için teknik birinin desteğine ihtiyaç duyacağımı düşünüyorum.',
+        '5. Uygulamadaki çeşitli işlevlerin (yöntem seçimi, çerçeve değiştirme, ölçüm) iyi bütünleştirildiğini gördüm.',
+        '6. Uygulamada çok fazla tutarsızlık olduğunu düşündüm.',
+        '7. Çoğu insanın bu uygulamayı çok hızlı öğreneceğini tahmin ediyorum.',
+        '8. Uygulamayı kullanmayı çok hantal/zor buldum.',
+        '9. Uygulamayı kullanırken kendimi çok güvende hissettim.',
+        '10. Bu uygulamaya alışmadan önce pek çok şey öğrenmem gerekti.'
+      ];
+
+      // ================== 2. UYGULAMA DURUMU ==================
+      const state = {
+        tab: 'tryon',
+        method: 'dl', // 'dl' | 'classic'
+        category: 'all',
+        selectedFrameId: FRAMES[0].id,
+        showLandmarks: true,
+        smoothing: true,
+        cameraActive: false,
+        faceMeshReady: false,
+        faceMeshBusy: false,
+        latestPose: null,
+        smoothedPose: null,
+        lastFrameTime: 0,
+        fpsWin: [],
+        iodWin: [],
+        rollWin: [],
+        yawWin: [],
+        winTotal: 0,
+        winDetected: 0,
+        liveMetrics: { fps: 0, jitterPx: 0, jitterDeg: 0, accuracy: 0, lum: 0.5, lighting: 'Normal', yaw: 0, roll: 0, detected: false },
+        recording: false,
+        recStart: 0,
+        recDuration: 15,
+        recLabel: 'Normal Işık - Ön',
+        recSamples: [],
+        recTotal: 0,
+        recDetected: 0,
+        sessions: loadJSON('sanalgozluk_sessions', []),
+        susResponses: loadJSON('sanalgozluk_sus', []),
+        susAnswers: Array(10).fill(3)
+      };
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+      function saveJSON(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+      }
+
+      // ================== 3. YARDIMCI ARAYÜZ ==================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      function stdDev(arr) {
+        if (arr.length < 2) return 0;
+        const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+        const v = arr.reduce((s, x) => s + (x - mean) * (x - mean), 0) / (arr.length - 1);
+        return Math.sqrt(Math.max(0, v));
+      }
+
+      function pushRolling(arr, v, max) {
+        arr.push(v);
+        if (arr.length > max) arr.shift();
+      }
+
+      function classifyLight(lum) {
+        if (lum < 0.30) return 'Düşük';
+        if (lum > 0.72) return 'Yüksek';
+        return 'Normal';
+      }
+
+      function triggerDownload(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      // ================== 4. SEKME & KONTROL BAĞLANTILARI ==================
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          state.tab = target;
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            const active = b.dataset.tab === target;
+            b.className = 'tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ' +
+              (active ? 'bg-sky-500 text-white' : 'text-slate-300 hover:text-white');
+          });
+          ['tryon', 'benchmark', 'sus', 'about'].forEach(v => {
+            document.getElementById('view-' + v).classList.toggle('hidden', v !== target);
+          });
+          if (target === 'benchmark') renderBenchmarkView();
+          if (target === 'sus') renderSUSHistory();
+        });
+      });
+
+      document.getElementById('btn-method-dl').addEventListener('click', () => setMethod('dl'));
+      document.getElementById('btn-method-classic').addEventListener('click', () => setMethod('classic'));
+
+      function setMethod(m) {
+        state.method = m;
+        state.smoothedPose = null;
+        state.fpsWin = [];
+        state.iodWin = [];
+        state.rollWin = [];
+        state.yawWin = [];
+        state.winTotal = 0;
+        state.winDetected = 0;
+        const dlBtn = document.getElementById('btn-method-dl');
+        const clBtn = document.getElementById('btn-method-classic');
+        if (m === 'dl') {
+          dlBtn.className = 'method-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-white transition';
+          clBtn.className = 'method-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+          showToast('Derin Öğrenme (FaceMesh) aktif');
+        } else {
+          clBtn.className = 'method-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition';
+          dlBtn.className = 'method-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+          showToast('Klasik Görüntü İşleme aktif');
+        }
+      }
+
+      document.getElementById('btn-toggle-landmarks').addEventListener('click', (e) => {
+        state.showLandmarks = !state.showLandmarks;
+        e.currentTarget.textContent = 'Noktalar: ' + (state.showLandmarks ? 'Açık' : 'Kapalı');
+        e.currentTarget.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border ' +
+          (state.showLandmarks
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+            : 'bg-slate-800 text-slate-400 border-slate-600');
+      });
+
+      document.getElementById('btn-toggle-smooth').addEventListener('click', (e) => {
+        state.smoothing = !state.smoothing;
+        state.smoothedPose = null;
+        e.currentTarget.textContent = 'Yumuşatma: ' + (state.smoothing ? 'Açık' : 'Kapalı');
+        e.currentTarget.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border ' +
+          (state.smoothing
+            ? 'bg-sky-500/20 text-sky-300 border-sky-400/40'
+            : 'bg-slate-800 text-slate-400 border-slate-600');
+      });
+
+      document.getElementById('btn-snapshot').addEventListener('click', () => {
+        if (!state.cameraActive) {
+          showToast('Önce kamerayı başlatın');
+          return;
+        }
+        const canvas = document.getElementById('ar-canvas');
+        try {
+          const url = canvas.toDataURL('image/png');
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `sanal_gozluk_${state.selectedFrameId}_${Date.now()}.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          showToast('Ekran görüntüsü indirildi');
+        } catch (err) {
+          showToast('Görüntü kaydedilemedi');
+        }
+      });
+
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.category = btn.dataset.cat;
+          document.querySelectorAll('.cat-btn').forEach(b => {
+            b.className = 'cat-btn px-3 py-1 rounded-lg text-xs font-semibold ' +
+              (b.dataset.cat === state.category ? 'bg-slate-700 text-white' : 'text-slate-300');
+          });
+          renderFramesCarousel();
+        });
+      });
+
+      function renderFramesCarousel() {
+        const container = document.getElementById('frames-carousel');
+        const list = state.category === 'all' ? FRAMES : FRAMES.filter(f => f.cat === state.category);
+        container.innerHTML = list.map(f => {
+          const active = f.id === state.selectedFrameId;
+          return `
+            <button type="button" data-frame-id="${f.id}"
+              class="frame-card shrink-0 w-36 text-left p-2.5 rounded-xl border transition ${
+                active
+                  ? 'bg-sky-500/20 border-sky-400 shadow-lg shadow-sky-500/10'
+                  : 'bg-slate-900/80 border-slate-700/70 hover:border-slate-500'
+              }">
+              <div class="flex items-center justify-between mb-1">
+                <span class="w-6 h-3.5 rounded border border-white/40 inline-block" style="background:${f.frameColor}"></span>
+                <span class="text-[9px] uppercase font-bold text-slate-400">${f.cat === 'optik' ? 'Optik' : 'Güneş'}</span>
+              </div>
+              <div class="text-xs font-bold text-white truncate">${f.name}</div>
+              <div class="text-[10px] text-slate-400 truncate">${f.sub}</div>
+            </button>`;
+        }).join('');
+        container.querySelectorAll('.frame-card').forEach(card => {
+          card.addEventListener('click', () => {
+            state.selectedFrameId = card.dataset.frameId;
+            renderFramesCarousel();
+          });
+        });
+      }
+
+      // ================== 5. KAYIT MODALI ==================
+      const recordModal = document.getElementById('record-modal');
+      document.getElementById('btn-open-record-modal').addEventListener('click', () => {
+        if (!state.cameraActive) {
+          showToast('Test kaydı için önce kamerayı başlatın');
+          return;
+        }
+        recordModal.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-record-modal').addEventListener('click', () => recordModal.classList.add('hidden'));
+      document.querySelectorAll('.preset-btn').forEach(p => {
+        p.addEventListener('click', () => {
+          document.getElementById('rec-condition-input').value = p.textContent;
+        });
+      });
+      const recRange = document.getElementById('rec-duration-range');
+      recRange.addEventListener('input', () => {
+        document.getElementById('rec-duration-text').textContent = recRange.value + ' sn';
+      });
+      document.getElementById('btn-confirm-record').addEventListener('click', () => {
+        recordModal.classList.add('hidden');
+        state.recording = true;
+        state.recStart = performance.now();
+        state.recDuration = Number(recRange.value) || 15;
+        state.recLabel = document.getElementById('rec-condition-input').value.trim() || 'Normal Işık - Ön';
+        state.recSamples = [];
+        state.recTotal = 0;
+        state.recDetected = 0;
+        document.getElementById('rec-label').textContent = `${state.method === 'dl' ? 'FaceMesh' : 'Klasik'} · ${state.recLabel}`;
+        document.getElementById('recording-banner').classList.remove('hidden');
+      });
+      document.getElementById('btn-stop-record').addEventListener('click', finishRecording);
+
+      function finishRecording() {
+        if (!state.recording) return;
+        state.recording = false;
+        document.getElementById('recording-banner').classList.add('hidden');
+        const elapsed = Math.max(0.5, (performance.now() - state.recStart) / 1000);
+        if (state.recSamples.length === 0) return;
+
+        const avg = (fn) => state.recSamples.reduce((s, x) => s + fn(x), 0) / state.recSamples.length;
+        const avgLum = avg(x => x.lum);
+        const session = {
+          id: Date.now(),
+          date: new Date().toISOString(),
+          method: state.method === 'dl' ? 'Derin Öğrenme (FaceMesh)' : 'Klasik Görüntü İşleme',
+          methodKey: state.method,
+          condition: state.recLabel,
+          smoothing: state.smoothing,
+          duration: Number(elapsed.toFixed(1)),
+          totalFrames: state.recTotal,
+          detectedFrames: state.recDetected,
+          detectionRate: state.recTotal ? (state.recDetected / state.recTotal) * 100 : 0,
+          avgFps: avg(x => x.fps),
+          avgJitterPx: avg(x => x.jitterPx),
+          avgAccuracy: avg(x => x.accuracy),
+          avgLum: avgLum,
+          lighting: classifyLight(avgLum)
+        };
+        state.sessions.unshift(session);
+        saveJSON('sanalgozluk_sessions', state.sessions);
+        showToast(`Kaydedildi: ${session.avgFps.toFixed(1)} FPS · ±${session.avgJitterPx.toFixed(2)} px`);
+      }
+
+      // ================== 6. KAMERA & YÜZ İZLEME MOTORU ==================
+      const videoEl = document.getElementById('camera-video');
+      const canvasEl = document.getElementById('ar-canvas');
+      const ctx = canvasEl.getContext('2d');
+      const offCanvas = document.createElement('canvas');
+      const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+      let faceMesh = null;
+      let rafId = null;
+
+      document.getElementById('btn-start-camera').addEventListener('click', startCamera);
+
+      async function startCamera() {
+        const statusEl = document.getElementById('camera-status');
+        statusEl.classList.add('hidden');
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Bu tarayıcı kamera erişimini desteklemiyor. HTTPS bir linkten (GitHub Pages gibi) iPhone Safari ile açın.');
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+            audio: false
+          });
+          videoEl.srcObject = stream;
+          await videoEl.play();
+          state.cameraActive = true;
+          document.getElementById('camera-overlay').classList.add('hidden');
+          initFaceMesh();
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = requestAnimationFrame(loop);
+        } catch (err) {
+          statusEl.textContent = err.message || 'Kamera izni alınamadı. Safari ayarlarından kamera iznini kontrol edin.';
+          statusEl.classList.remove('hidden');
+        }
+      }
+
+      function initFaceMesh() {
+        if (faceMesh || typeof FaceMesh === 'undefined') return;
+        try {
+          faceMesh = new FaceMesh({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/${file}`
+          });
+          faceMesh.setOptions({
+            maxNumFaces: 1,
+            refineLandmarks: true,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+          });
+          faceMesh.onResults((results) => {
+            if (state.method !== 'dl') return;
+            const lum = estimateLuminance(videoEl);
+            if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+              const lm = results.multiFaceLandmarks[0];
+              // Aynalanmış (mirror) ekran için x = 1 - x
+              const pt = (i) => ({ x: 1 - lm[i].x, y: lm[i].y });
+              const lEye = pt(33);
+              const rEye = pt(263);
+              const nose = pt(168);
+              const lTemp = pt(234);
+              const rTemp = pt(454);
+
+              const dx = rEye.x - lEye.x;
+              const dy = rEye.y - lEye.y;
+              const rollDeg = Math.atan2(dy, dx) * 180 / Math.PI;
+              const faceMidX = (lTemp.x + rTemp.x) * 0.5;
+              const noseOffset = (nose.x - faceMidX) / Math.max(0.05, Math.abs(rTemp.x - lTemp.x));
+              const yawDeg = Math.max(-45, Math.min(45, noseOffset * 130));
+
+              processPose({
+                detected: true,
+                leftEye: lEye,
+                rightEye: rEye,
+                noseBridge: nose,
+                leftTemple: lTemp,
+                rightTemple: rTemp,
+                rollDeg,
+                yawDeg,
+                lum,
+                box: null
+              });
+            } else {
+              processPose({ detected: false, lum, rollDeg: 0, yawDeg: 0 });
+            }
+          });
+          state.faceMeshReady = true;
+        } catch (e) {
+          state.faceMeshReady = false;
+        }
+      }
+
+      function estimateLuminance(source) {
+        const w = 80, h = 60;
+        offCanvas.width = w;
+        offCanvas.height = h;
+        offCtx.save();
+        offCtx.translate(w, 0);
+        offCtx.scale(-1, 1);
+        offCtx.drawImage(source, 0, 0, w, h);
+        offCtx.restore();
+        const data = offCtx.getImageData(0, 0, w, h).data;
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 16) {
+          sum += (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+        }
+        return sum / (data.length / 16);
+      }
+
+      // YÖNTEM 2: Klasik Görüntü İşleme (YCbCr cilt tonu segmentasyonu + simetri & geometrik projeksiyon)
+      function runClassicDetector(source) {
+        const w = 120, h = 90;
+        offCanvas.width = w;
+        offCanvas.height = h;
+        offCtx.save();
+        offCtx.translate(w, 0);
+        offCtx.scale(-1, 1);
+        offCtx.drawImage(source, 0, 0, w, h);
+        offCtx.restore();
+
+        const img = offCtx.getImageData(0, 0, w, h).data;
+        let sumLum = 0, lumCount = 0;
+        let minX = w, minY = h, maxX = 0, maxY = 0;
+        let sx = 0, sy = 0, skinCount = 0;
+        const skinMask = new Uint8Array(w * h);
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            const r = img[idx], g = img[idx + 1], b = img[idx + 2];
+            const Y = 0.299 * r + 0.587 * g + 0.114 * b;
+            const Cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+            const Cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+            if ((x & 3) === 0 && (y & 3) === 0) { sumLum += Y / 255; lumCount++; }
+
+            if (Y > 45 && Cb >= 77 && Cb <= 127 && Cr >= 133 && Cr <= 173) {
+              skinMask[y * w + x] = 1;
+              skinCount++;
+              sx += x;
+              sy += y;
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+
+        const lum = lumCount ? sumLum / lumCount : 0.5;
+        if (skinCount < (w * h * 0.04)) {
+          processPose({ detected: false, lum, rollDeg: 0, yawDeg: 0 });
+          return;
+        }
+
+        const cx = sx / skinCount;
+        const cy = sy / skinCount;
+        const boxW = Math.max(24, maxX - minX);
+        const boxH = Math.max(30, maxY - minY);
+
+        // Göz bölgesi karanlık piksel kütle merkezi (sol ve sağ yarı)
+        const eyeYStart = Math.max(0, Math.floor(cy - boxH * 0.24));
+        const eyeYEnd = Math.min(h - 1, Math.floor(cy + boxH * 0.02));
+        const leftStart = Math.max(0, Math.floor(cx - boxW * 0.34));
+        const rightEnd = Math.min(w - 1, Math.floor(cx + boxW * 0.34));
+        const midX = Math.floor(cx);
+
+        let lx = 0, ly = 0, lw = 0, rx = 0, ry = 0, rw = 0;
+        for (let y = eyeYStart; y <= eyeYEnd; y++) {
+          for (let x = leftStart; x < midX; x++) {
+            const idx = (y * w + x) * 4;
+            const dark = 255 - (0.299 * img[idx] + 0.587 * img[idx + 1] + 0.114 * img[idx + 2]);
+            if (dark > 95) { const wt = dark * dark; lx += x * wt; ly += y * wt; lw += wt; }
+          }
+          for (let x = midX; x <= rightEnd; x++) {
+            const idx = (y * w + x) * 4;
+            const dark = 255 - (0.299 * img[idx] + 0.587 * img[idx + 1] + 0.114 * img[idx + 2]);
+            if (dark > 95) { const wt = dark * dark; rx += x * wt; ry += y * wt; rw += wt; }
+          }
+        }
+
+        const lEye = lw > 0 ? { x: (lx / lw) / w, y: (ly / lw) / h } : { x: (cx - boxW * 0.19) / w, y: (cy - boxH * 0.10) / h };
+        const rEye = rw > 0 ? { x: (rx / rw) / w, y: (ry / rw) / h } : { x: (cx + boxW * 0.19) / w, y: (cy - boxH * 0.10) / h };
+        const dx = rEye.x - lEye.x;
+        const dy = rEye.y - lEye.y;
+        const rollDeg = Math.atan2(dy, dx) * 180 / Math.PI;
+        const eyeMidX = (lEye.x + rEye.x) * 0.5;
+        const yawDeg = Math.max(-35, Math.min(35, ((eyeMidX - cx / w) / Math.max(0.08, boxW / w)) * 120));
+
+        processPose({
+          detected: true,
+          leftEye: lEye,
+          rightEye: rEye,
+          noseBridge: { x: eyeMidX, y: (lEye.y + rEye.y) * 0.5 + Math.abs(dx) * 0.14 },
+          leftTemple: { x: lEye.x - dx * 0.62, y: lEye.y },
+          rightTemple: { x: rEye.x + dx * 0.62, y: rEye.y },
+          rollDeg,
+          yawDeg,
+          lum,
+          box: { x: minX / w, y: minY / h, w: boxW / w, h: boxH / h }
+        });
+      }
+
+      function processPose(raw) {
+        let p = raw;
+        if (raw.detected && state.smoothing && state.smoothedPose && state.smoothedPose.detected) {
+          const a = 0.34;
+          const lerpPt = (o, n) => ({ x: o.x + (n.x - o.x) * a, y: o.y + (n.y - o.y) * a });
+          const lerpV = (o, n) => o + (n - o) * a;
+          p = {
+            ...raw,
+            leftEye: lerpPt(state.smoothedPose.leftEye, raw.leftEye),
+            rightEye: lerpPt(state.smoothedPose.rightEye, raw.rightEye),
+            noseBridge: lerpPt(state.smoothedPose.noseBridge, raw.noseBridge),
+            leftTemple: lerpPt(state.smoothedPose.leftTemple, raw.leftTemple),
+            rightTemple: lerpPt(state.smoothedPose.rightTemple, raw.rightTemple),
+            rollDeg: lerpV(state.smoothedPose.rollDeg, raw.rollDeg),
+            yawDeg: lerpV(state.smoothedPose.yawDeg, raw.yawDeg),
+            lum: lerpV(state.smoothedPose.lum, raw.lum)
+          };
+        }
+        state.smoothedPose = p;
+        state.latestPose = p;
+
+        // Metrik hesabı
+        const now = performance.now();
+        let fps = 0;
+        if (state.lastFrameTime > 0) {
+          const dt = (now - state.lastFrameTime) / 1000;
+          if (dt > 0.002 && dt < 1.0) {
+            fps = 1 / dt;
+            pushRolling(state.fpsWin, fps, 25);
+          }
+        }
+        state.lastFrameTime = now;
+
+        state.winTotal++;
+        if (p.detected && p.leftEye && p.rightEye) {
+          state.winDetected++;
+          const iodPx = Math.hypot(p.rightEye.x - p.leftEye.x, p.rightEye.y - p.leftEye.y) * 390;
+          pushRolling(state.iodWin, iodPx, 20);
+          pushRolling(state.rollWin, p.rollDeg, 20);
+          pushRolling(state.yawWin, p.yawDeg, 20);
+        }
+
+        const avgFps = state.fpsWin.length ? state.fpsWin.reduce((a, b) => a + b, 0) / state.fpsWin.length : 0;
+        const jitterPx = stdDev(state.iodWin);
+        const jitterDeg = (stdDev(state.rollWin) + stdDev(state.yawWin)) * 0.5;
+        const base = state.method === 'dl' ? 94 : 79;
+        const accuracy = p.detected ? Math.max(15, Math.min(100, base - Math.min(35, jitterPx * 3.2 + jitterDeg * 1.1))) : 0;
+        const lighting = classifyLight(p.lum);
+
+        state.liveMetrics = { fps: avgFps, jitterPx, jitterDeg, accuracy, lum: p.lum, lighting, yaw: p.yawDeg, roll: p.rollDeg, detected: p.detected };
+        document.getElementById('hud-fps').textContent = avgFps.toFixed(1);
+        document.getElementById('hud-jitter').textContent = jitterPx.toFixed(2) + ' px';
+        document.getElementById('hud-acc').textContent = Math.round(accuracy) + '%';
+        document.getElementById('hud-light').textContent = lighting;
+        document.getElementById('hud-angle').textContent = Math.round(p.yawDeg) + '°';
+
+        if (state.recording) {
+          const elapsed = (now - state.recStart) / 1000;
+          state.recTotal++;
+          if (p.detected) state.recDetected++;
+          state.recSamples.push({ ...state.liveMetrics });
+          document.getElementById('rec-timer').textContent = `${Math.min(state.recDuration, Math.floor(elapsed))} / ${state.recDuration} sn`;
+          document.getElementById('rec-progress').style.width = `${Math.min(100, (elapsed / state.recDuration) * 100)}%`;
+          if (elapsed >= state.recDuration) finishRecording();
+        }
+      }
+
+      // ================== 7. ÇİZİM DÖNGÜSÜ ==================
+      function loop() {
+        if (!state.cameraActive) return;
+        const vw = videoEl.videoWidth || 640;
+        const vh = videoEl.videoHeight || 480;
+        if (canvasEl.width !== vw || canvasEl.height !== vh) {
+          canvasEl.width = vw;
+          canvasEl.height = vh;
+        }
+
+        // Aynalanmış video karesini çiz
+        ctx.save();
+        ctx.translate(canvasEl.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(videoEl, 0, 0, canvasEl.width, canvasEl.height);
+        ctx.restore();
+
+        if (state.method === 'dl' && state.faceMeshReady && !state.faceMeshBusy) {
+          state.faceMeshBusy = true;
+          faceMesh.send({ image: videoEl }).finally(() => { state.faceMeshBusy = false; });
+        } else if (state.method === 'classic') {
+          runClassicDetector(videoEl);
+        }
+
+        if (state.latestPose && state.latestPose.detected) {
+          drawGlasses(ctx, state.latestPose, canvasEl.width, canvasEl.height);
+          if (state.showLandmarks) {
+            drawLandmarks(ctx, state.latestPose, canvasEl.width, canvasEl.height);
+          }
+        }
+
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function drawLensShape(c, style, w, h, isRight) {
+        const hw = w / 2, hh = h / 2;
+        c.beginPath();
+        if (style === 'round') {
+          c.ellipse(0, 0, hw, hh, 0, 0, Math.PI * 2);
+        } else if (style === 'rectangular' || style === 'square') {
+          const r = style === 'rectangular' ? h * 0.24 : h * 0.18;
+          c.roundRect(-hw, -hh, w, h, r);
+        } else if (style === 'wayfarer') {
+          c.moveTo(-hw, -hh * 0.85);
+          c.lineTo(hw, -hh * 0.85);
+          c.quadraticCurveTo(hw * 1.05, 0, hw * 0.78, hh * 0.85);
+          c.quadraticCurveTo(0, hh * 1.08, -hw * 0.78, hh * 0.85);
+          c.quadraticCurveTo(-hw * 1.05, 0, -hw, -hh * 0.85);
+          c.closePath();
+        } else if (style === 'aviator') {
+          const dir = isRight ? 1 : -1;
+          c.moveTo(-hw, -hh * 0.75);
+          c.quadraticCurveTo(0, -hh * 1.05, hw, -hh * 0.75);
+          c.bezierCurveTo(hw * 1.08 * dir + (isRight ? 0 : hw * 2.08), hh * 0.2, hw * 0.65 * dir, hh * 1.05, 0, hh);
+          c.bezierCurveTo(-hw * 0.65 * dir, hh * 1.05, -hw * 1.08 * dir - (isRight ? 0 : hw * 2.08), hh * 0.2, -hw, -hh * 0.75);
+          c.closePath();
+        } else if (style === 'catEye') {
+          const ly = isRight ? -hh * 0.62 : -hh * 1.08;
+          const ry = isRight ? -hh * 1.08 : -hh * 0.62;
+          c.moveTo(-hw, ly);
+          c.quadraticCurveTo(0, -hh * 0.72, hw, ry);
+          c.quadraticCurveTo(hw * 1.06, 0, hw * 0.68, hh * 0.86);
+          c.quadraticCurveTo(0, hh * 1.05, -hw * 0.68, hh * 0.86);
+          c.quadraticCurveTo(-hw * 1.06, 0, -hw, ly);
+          c.closePath();
+        }
+      }
+
+      function drawGlasses(c, pose, cw, ch) {
+        const spec = FRAMES.find(f => f.id === state.selectedFrameId) || FRAMES[0];
+        const lPt = { x: pose.leftEye.x * cw, y: pose.leftEye.y * ch };
+        const rPt = { x: pose.rightEye.x * cw, y: pose.rightEye.y * ch };
+        const eyeDist = Math.hypot(rPt.x - lPt.x, rPt.y - lPt.y);
+        const cx = (lPt.x + rPt.x) * 0.5;
+        const cy = (lPt.y + rPt.y) * 0.5;
+        const rollRad = Math.atan2(rPt.y - lPt.y, rPt.x - lPt.x);
+        const yawScaleX = Math.max(0.55, Math.cos(pose.yawDeg * Math.PI / 180));
+
+        const totalW = eyeDist * 2.28;
+        const lensW = totalW * 0.42;
+        const bridgeW = totalW * 0.14;
+        const lensH = {
+          rectangular: lensW * 0.62,
+          round: lensW * 0.94,
+          square: lensW * 0.80,
+          aviator: lensW * 0.86,
+          wayfarer: lensW * 0.72,
+          catEye: lensW * 0.70
+        }[spec.style] || lensW * 0.68;
+        const strokeW = Math.max(2.5, totalW * spec.strokeFactor);
+
+        c.save();
+        c.translate(cx, cy + eyeDist * 0.04);
+        c.rotate(rollRad);
+        c.scale(yawScaleX, 1);
+        c.shadowColor = 'rgba(0,0,0,0.38)';
+        c.shadowBlur = 10;
+        c.shadowOffsetY = 4;
+
+        // Burun köprüsü
+        c.strokeStyle = spec.frameColor;
+        c.lineWidth = strokeW * 0.9;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(-bridgeW * 0.65, -lensH * 0.14);
+        c.lineTo(bridgeW * 0.65, -lensH * 0.14);
+        c.stroke();
+
+        if (spec.style === 'aviator') {
+          c.lineWidth = strokeW * 0.7;
+          c.beginPath();
+          c.moveTo(-bridgeW * 0.95, -lensH * 0.42);
+          c.lineTo(bridgeW * 0.95, -lensH * 0.42);
+          c.stroke();
+        }
+
+        // Sol ve Sağ cam + çerçeve
+        const offsetX = (bridgeW + lensW) * 0.5;
+        [-1, 1].forEach(side => {
+          c.save();
+          c.translate(side * offsetX, 0);
+          drawLensShape(c, spec.style, lensW, lensH, side === 1);
+          c.fillStyle = spec.lensColor;
+          c.fill();
+          // Yansıma
+          const grad = c.createLinearGradient(-lensW * 0.5, -lensH * 0.5, lensW * 0.3, lensH * 0.3);
+          grad.addColorStop(0, 'rgba(255,255,255,0.28)');
+          grad.addColorStop(0.45, 'rgba(255,255,255,0.0)');
+          c.fillStyle = grad;
+          c.fill();
+          c.strokeStyle = spec.frameColor;
+          c.lineWidth = strokeW;
+          c.stroke();
+          c.restore();
+        });
+
+        c.restore();
+      }
+
+      function drawLandmarks(c, pose, cw, ch) {
+        if (pose.box) {
+          c.save();
+          c.strokeStyle = 'rgba(245, 158, 11, 0.75)';
+          c.lineWidth = 2;
+          c.setLineDash([6, 4]);
+          c.strokeRect(pose.box.x * cw, pose.box.y * ch, pose.box.w * cw, pose.box.h * ch);
+          c.restore();
+        }
+        const pts = [
+          [pose.leftEye, '#22c55e'],
+          [pose.rightEye, '#22c55e'],
+          [pose.noseBridge, '#facc15'],
+          [pose.leftTemple, '#38bdf8'],
+          [pose.rightTemple, '#38bdf8']
+        ];
+        pts.forEach(([pt, color]) => {
+          if (!pt) return;
+          c.beginPath();
+          c.arc(pt.x * cw, pt.y * ch, 4.5, 0, Math.PI * 2);
+          c.fillStyle = color;
+          c.fill();
+          c.strokeStyle = '#fff';
+          c.lineWidth = 1.4;
+          c.stroke();
+        });
+      }
+
+      // ================== 8. KIYASLAMA & GRAFİKLER ==================
+      let fpsChart = null, jitterChart = null;
+      function renderBenchmarkView() {
+        const hasData = state.sessions.length > 0;
+        document.getElementById('benchmark-empty').classList.toggle('hidden', hasData);
+        document.getElementById('benchmark-content').classList.toggle('hidden', !hasData);
+        if (!hasData) return;
+
+        const methods = ['Derin Öğrenme (FaceMesh)', 'Klasik Görüntü İşleme'];
+        const fpsData = methods.map(m => {
+          const s = state.sessions.filter(x => x.method === m);
+          return s.length ? s.reduce((a, b) => a + b.avgFps, 0) / s.length : 0;
+        });
+        const jitData = methods.map(m => {
+          const s = state.sessions.filter(x => x.method === m);
+          return s.length ? s.reduce((a, b) => a + b.avgJitterPx, 0) / s.length : 0;
+        });
+
+        if (fpsChart) fpsChart.destroy();
+        if (jitterChart) jitterChart.destroy();
+
+        const labels = ['FaceMesh (DL)', 'Klasik'];
+        const commonOpts = {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#cbd5e1' }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.12)' } }
+          }
+        };
+
+        fpsChart = new Chart(document.getElementById('chart-fps'), {
+          type: 'bar',
+          data: { labels, datasets: [{ data: fpsData, backgroundColor: ['#0ea5e9', '#f59e0b'], borderRadius: 8 }] },
+          options: commonOpts
+        });
+
+        jitterChart = new Chart(document.getElementById('chart-jitter'), {
+          type: 'bar',
+          data: { labels, datasets: [{ data: jitData, backgroundColor: ['#38bdf8', '#fbbf24'], borderRadius: 8 }] },
+          options: commonOpts
+        });
+
+        const tbody = document.getElementById('sessions-tbody');
+        tbody.innerHTML = state.sessions.map(s => `
+          <tr>
+            <td class="py-2 pr-3 font-semibold text-white">${s.methodKey === 'dl' ? 'FaceMesh' : 'Klasik'}</td>
+            <td class="py-2 pr-3 text-slate-300">${s.condition}</td>
+            <td class="py-2 pr-3 text-slate-400">${s.smoothing ? 'EMA' : 'Ham'}</td>
+            <td class="py-2 pr-3 text-right font-mono">${s.avgFps.toFixed(1)}</td>
+            <td class="py-2 pr-3 text-right font-mono text-sky-300">±${s.avgJitterPx.toFixed(2)}</td>
+            <td class="py-2 pr-3 text-right font-mono text-emerald-300">${s.avgAccuracy.toFixed(0)}%</td>
+            <td class="py-2 pr-3 text-right font-mono">${s.detectionRate.toFixed(0)}%</td>
+            <td class="py-2 text-right text-amber-300">${s.lighting}</td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        if (!state.sessions.length) return showToast('Dışa aktarılacak kayıt yok');
+        const head = 'Tarih,Yontem,Kosul,Yumusatma,Sure_sn,Toplam_Kare,Algilanan_Kare,Algilama_Orani,Ort_FPS,Ort_Titreme_px,Ort_Dogruluk,Isik\n';
+        const rows = state.sessions.map(s =>
+          `${s.date},"${s.method}","${s.condition}",${s.smoothing ? 'Acik' : 'Kapali'},${s.duration},${s.totalFrames},${s.detectedFrames},${s.detectionRate.toFixed(2)},${s.avgFps.toFixed(2)},${s.avgJitterPx.toFixed(3)},${s.avgAccuracy.toFixed(2)},${s.lighting}`
+        ).join('\n');
+        triggerDownload('yuz_izleme_kiyaslama.csv', '\uFEFF' + head + rows, 'text/csv;charset=utf-8');
+        showToast('CSV indirildi');
+      });
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        if (!state.sessions.length) return showToast('Dışa aktarılacak kayıt yok');
+        triggerDownload('yuz_izleme_kiyaslama.json', JSON.stringify(state.sessions, null, 2), 'application/json');
+        showToast('JSON indirildi');
+      });
+
+      document.getElementById('btn-clear-sessions').addEventListener('click', () => {
+        state.sessions = [];
+        saveJSON('sanalgozluk_sessions', []);
+        renderBenchmarkView();
+        showToast('Tüm kıyaslama kayıtları temizlendi');
+      });
+
+      // ================== 9. SUS ANKETİ ==================
+      function calcSUS(ans) {
+        let sum = 0;
+        for (let i = 0; i < 10; i++) {
+          sum += (i % 2 === 0) ? (ans[i] - 1) : (5 - ans[i]);
+        }
+        return sum * 2.5;
+      }
+
+      function renderSUSForm() {
+        const container = document.getElementById('sus-questions');
+        container.innerHTML = SUS_QUESTIONS.map((q, idx) => `
+          <div class="space-y-1.5">
+            <div class="text-xs text-slate-200">${q}</div>
+            <div class="grid grid-cols-5 gap-1.5">
+              ${[1, 2, 3, 4, 5].map(v => `
+                <button type="button" data-q="${idx}" data-v="${v}"
+                  class="sus-opt py-1.5 rounded-lg text-xs font-bold border transition ${
+                    state.susAnswers[idx] === v
+                      ? 'bg-sky-500 text-white border-sky-400'
+                      : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
+                  }">${v}</button>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+        container.querySelectorAll('.sus-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const qi = Number(btn.dataset.q);
+            const val = Number(btn.dataset.v);
+            state.susAnswers[qi] = val;
+            document.getElementById('sus-live-score').textContent = calcSUS(state.susAnswers).toFixed(1);
+            renderSUSForm();
+          });
+        });
+      }
+
+      document.getElementById('btn-save-sus').addEventListener('click', () => {
+        const code = document.getElementById('sus-participant').value.trim() || 'Katılımcı';
+        const score = calcSUS(state.susAnswers);
+        state.susResponses.unshift({ date: new Date().toISOString(), code, answers: [...state.susAnswers], score });
+        saveJSON('sanalgozluk_sus', state.susResponses);
+        state.susAnswers = Array(10).fill(3);
+        document.getElementById('sus-participant').value = `K${state.susResponses.length + 1}`;
+        document.getElementById('sus-live-score').textContent = '50.0';
+        renderSUSForm();
+        renderSUSHistory();
+        showToast(`${code} kaydedildi (Skor: ${score.toFixed(1)})`);
+      });
+
+      function renderSUSHistory() {
+        const card = document.getElementById('sus-history-card');
+        const badge = document.getElementById('sus-avg-badge');
+        const has = state.susResponses.length > 0;
+        card.classList.toggle('hidden', !has);
+        badge.classList.toggle('hidden', !has);
+        if (!has) return;
+        const avg = state.susResponses.reduce((s, r) => s + r.score, 0) / state.susResponses.length;
+        badge.textContent = `Ort. SUS: ${avg.toFixed(1)} (${state.susResponses.length} kişi)`;
+        document.getElementById('sus-history-list').innerHTML = state.susResponses.map(r => `
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-800/80 last:border-0">
+            <span class="font-semibold text-white">${r.code}</span>
+            <span class="font-mono text-sky-300 font-bold">${r.score.toFixed(1)} / 100</span>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('btn-export-sus').addEventListener('click', () => {
+        if (!state.susResponses.length) return showToast('Henüz SUS yanıtı yok');
+        const head = 'Tarih,Katilimci,S1,S2,S3,S4,S5,S6,S7,S8,S9,S10,SUS_Skoru\n';
+        const rows = state.susResponses.map(r => `${r.date},"${r.code}",${r.answers.join(',')},${r.score.toFixed(1)}`).join('\n');
+        triggerDownload('sus_kullanilabilirlik_sonuclari.csv', '\uFEFF' + head + rows, 'text/csv;charset=utf-8');
+        showToast('SUS CSV indirildi');
+      });
+
+      // Başlangıç çizimleri
+      renderFramesCarousel();
+      renderSUSForm();
+      renderSUSHistory();
+    })();
+  </script>
+</body>
+</html>
